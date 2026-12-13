@@ -32,7 +32,7 @@ button:active{transform:scale(.96)}
 <script>
 (()=>{
 'use strict';
-const W=1280,H=720;
+const W=1280,H=720;const VERT=new URLSearchParams(location.search).has('v');
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 cv.width=W;cv.height=H;
 const FONT="'Gaegu','Jua','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
@@ -862,8 +862,9 @@ function drawCaptions(g,t){
     const gr=g.createLinearGradient(0,0,0,230);gr.addColorStop(0,`rgba(20,14,40,${.55*a})`);gr.addColorStop(1,'rgba(20,14,40,0)');
     g.fillStyle=gr;g.fillRect(0,0,W,230);g.restore();
     const bob=Math.sin(t*3)*3;
-    crayonText(g,'할머니, 사랑해요!',W/2,104+bob,78,'#ffd84a',{alpha:a,outline:'#3a1d4a',rot:-.01});
-    crayonText(g,'메리 크리스마스',W/2,168,42,'#fff',{alpha:a,outline:'#3a1d4a'});
+    if(VERT)crayonText(g,'메리 크리스마스',W/2,120+bob,84,'#ffd84a',{alpha:a,outline:'#3a1d4a',rot:-.01});
+    else{crayonText(g,'할머니, 사랑해요!',W/2,104+bob,78,'#ffd84a',{alpha:a,outline:'#3a1d4a',rot:-.01});
+    crayonText(g,'메리 크리스마스',W/2,168,42,'#fff',{alpha:a,outline:'#3a1d4a'});}
     g.save();g.globalAlpha=a;
     [[W/2-420,106],[W/2+420,106]].forEach(([x,y],i)=>{g.fillStyle='#ff5c7c';g.strokeStyle='#2a2230';g.lineWidth=3;g.beginPath();heart(g,x,y+Math.sin(t*4+i)*4,50);g.fill();g.stroke()});g.restore();
   }
