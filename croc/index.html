@@ -122,21 +122,21 @@ function pimg(g,k,ox=0,oy=0){const p=CROC.parts[k];g.drawImage(CI[k],p.x+ox,p.y+
 
 // ---- per-colour crayon passes (intro) ----
 const GROUPS=[
- {k:'green',c:'#5fc24a',n:'초록',dur:1.8,lw:46},
- {k:'dgreen',c:'#3f9a34',n:'진초록',dur:.6,lw:34},
- {k:'cream',c:'#ffe27a',n:'연노랑',dur:.7,lw:40},
- {k:'orange',c:'#ff8f2a',n:'주황',dur:.45,lw:30},
- {k:'yellow',c:'#ffcf1f',n:'노랑',dur:.45,lw:30},
- {k:'pink',c:'#ff5f86',n:'분홍',dur:.55,lw:30},
- {k:'white',c:'#f4f4f4',n:'하양',dur:.5,lw:30}];
-const GAP=.28;
+ {k:'green',c:'#5fc24a',n:'초록',dur:4.2,lw:96},
+ {k:'dgreen',c:'#3f9a34',n:'진초록',dur:1.6,lw:80},
+ {k:'cream',c:'#ffe27a',n:'연노랑',dur:1.8,lw:84},
+ {k:'orange',c:'#ff8f2a',n:'주황',dur:1.2,lw:76},
+ {k:'yellow',c:'#ffcf1f',n:'노랑',dur:1.2,lw:76},
+ {k:'pink',c:'#ff5f86',n:'분홍',dur:1.0,lw:70},
+ {k:'white',c:'#f4f4f4',n:'하양',dur:1.2,lw:70}];
+const GAP=.45;
 function buildPaths(){
   GROUPS.forEach(g=>{
-    const b=CROC.groups[g.k];const x0=b.x-6,x1=b.x+b.w+6,y0=b.y-6,y1=b.y+b.h+6;
-    const colW=Math.max(60,g.lw*2.6),step=g.lw*.7,pts=[];
-    for(let cx=x0;cx<x1;cx+=colW){let left=true;
-      for(let y=y0;y<y1+step;y+=step){const xa=left?cx:Math.min(cx+colW,x1+10),xb=left?Math.min(cx+colW,x1+10):cx;pts.push([xa,y],[xb,y+step*.65]);left=!left}}
-    g.pts=pts;let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);g.len=L;
+    const b=CROC.groups[g.k];const x0=b.x-10,x1=b.x+b.w+10,y0=b.y-8,y1=b.y+b.h+8,adv=g.lw*.7;
+    const pts=[];let x=x0,down=true;
+    pts.push([x0,y0]);
+    while(x<x1+adv){x+=adv;pts.push([Math.min(x,x1+adv*.6),down?y1:y0]);down=!down}
+    g.pts=pts;g.cum=[0];let L=0;for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);g.cum.push(L)}g.len=L;
   });
 }
 function maskTo(g,p){
@@ -157,12 +157,13 @@ function gimg(g,k){const p=CROC.groups[k];g.drawImage(CI['grp_'+k],p.x,p.y,p.w,p
 function crocStatic(inkP,t){
   tctx.clearRect(0,0,CW,CH);tctx.globalCompositeOperation='source-over';
   GROUPS.forEach(g=>{
-    if(t>=g.p1){gimg(tctx,g.k)}
+    if(t>=g.p1+.35){gimg(tctx,g.k)}
     else if(t>g.p0){
       const p=clamp((t-g.p0)/g.dur);maskTo(g,p);
       gtx.globalCompositeOperation='source-over';gtx.clearRect(0,0,CW,CH);gimg(gtx,g.k);
       gtx.globalCompositeOperation='destination-in';gtx.drawImage(maskC,0,0);gtx.globalCompositeOperation='source-over';
       tctx.drawImage(grpTmp,0,0);
+      if(t>=g.p1){tctx.globalAlpha=clamp((t-g.p1)/.35);gimg(tctx,g.k);tctx.globalAlpha=1}
     }
   });
   ic.globalCompositeOperation='source-over';ic.clearRect(0,0,CW,CH);
@@ -591,13 +592,13 @@ function crayonSprite(g,x,y,rot,col,name,sc=1.5){
 function slotX(i){return W/2+(i-3)*92}
 const TRAY_TIP=592;
 function drawTray(g,activeIdx){
-  GROUPS.forEach((c,i)=>{ if(i===activeIdx)return; crayonSprite(g,slotX(i),TRAY_TIP,Math.PI,c.c,c.n,1.0) });
+  GROUPS.forEach((c,i)=>{ if(i===activeIdx)return; crayonSprite(g,slotX(i),TRAY_TIP,Math.PI,c.c,c.n,1.3) });
   // tray front
   g.save();g.fillStyle='#d9a066';g.strokeStyle='#2a2230';g.lineWidth=4;g.lineJoin='round';
-  g.beginPath();g.moveTo(W/2-355,630);g.lineTo(W/2+355,630);g.lineTo(W/2+372,690);g.lineTo(W/2-372,690);g.closePath();g.fill();g.stroke();
+  g.beginPath();g.moveTo(W/2-360,632);g.lineTo(W/2+360,632);g.lineTo(W/2+390,730);g.lineTo(W/2-390,730);g.closePath();g.fill();g.stroke();
   g.fillStyle='rgba(120,70,30,.35)';
-  GROUPS.forEach((c,i)=>{g.beginPath();g.ellipse(slotX(i),630,18,5,0,0,TAU);g.fill()});
-  g.fillStyle='#8b5a2b';g.font=`700 24px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('크레파스 상자',W/2,664);
+  GROUPS.forEach((c,i)=>{g.beginPath();g.ellipse(slotX(i),632,22,6,0,0,TAU);g.fill()});
+  g.fillStyle='#8b5a2b';g.font=`700 24px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('크레파스 상자',W/2,676);
   g.restore();
 }
 function crayonActive(t){
@@ -608,7 +609,7 @@ function crayonActive(t){
 function crayonCursor(g,t){
   const toScr=(p)=>[crocIntro.x+p[0]*crocIntro.s,crocIntro.y+p[1]*crocIntro.s];
   const slot=i=>[slotX(i),TRAY_TIP];
-  let active=-1,pos=null,rot=.55,name,col,sc=1.5;
+  let active=-1,pos=null,rot=.55,name,col,sc=2.2;
   const last=GROUPS[GROUPS.length-1];
   for(let i=0;i<GROUPS.length;i++){
     const G=GROUPS[i];
@@ -616,19 +617,19 @@ function crayonCursor(g,t){
       const u=(t-G.m0)/GAP;
       if(i>0&&u<.5){ // previous crayon returns
         const P=GROUPS[i-1],e=easeInOut(u/.5);const lastTip=toScr(P.pts[P.pts.length-1]);const sl=slot(i-1);
-        active=i-1;pos=[lerp(lastTip[0],sl[0],e),lerp(lastTip[1],sl[1],e)];rot=lerp(.55,Math.PI,e);col=P.c;name=P.n;sc=lerp(1.5,1.0,e);
+        active=i-1;pos=[lerp(lastTip[0],sl[0],e),lerp(lastTip[1],sl[1],e)];rot=lerp(.55,Math.PI,e);col=P.c;name=P.n;sc=lerp(2.2,1.3,e);
       }else{
         const e=easeInOut(i>0?(u-.5)/.5:u),st=toScr(G.pts[0]),sl=slot(i);
-        active=i;pos=[lerp(sl[0],st[0],e),lerp(sl[1],st[1],e)];rot=lerp(Math.PI,.55,e);col=G.c;name=G.n;sc=lerp(1.0,1.5,e);
+        active=i;pos=[lerp(sl[0],st[0],e),lerp(sl[1],st[1],e)];rot=lerp(Math.PI,.55,e);col=G.c;name=G.n;sc=lerp(1.3,2.2,e);
       }
     }else if(t>=G.p0&&t<G.p1){
       const p=clamp((t-G.p0)/G.dur);const tip=toScr(maskTo(G,p));
-      active=i;pos=[tip[0]+Math.sin(t*38)*3,tip[1]];rot=.55+Math.sin(t*20)*.05;col=G.c;name=G.n;
+      active=i;pos=[tip[0]+Math.sin(t*9)*1.5,tip[1]];rot=.5+Math.sin(t*5)*.03;col=G.c;name=G.n;
     }
   }
   if(t>=last.p1&&t<last.p1+.35){
     const e=easeInOut((t-last.p1)/.35),lastTip=toScr(last.pts[last.pts.length-1]),sl=slot(GROUPS.length-1);
-    active=GROUPS.length-1;pos=[lerp(lastTip[0],sl[0],e),lerp(lastTip[1],sl[1],e)];rot=lerp(.55,Math.PI,e);col=last.c;name=last.n;sc=lerp(1.5,1.0,e);
+    active=GROUPS.length-1;pos=[lerp(lastTip[0],sl[0],e),lerp(lastTip[1],sl[1],e)];rot=lerp(.55,Math.PI,e);col=last.c;name=last.n;sc=lerp(2.2,1.3,e);
   }
   if(active>=0)crayonSprite(g,pos[0],pos[1],rot,col,name,sc);
   return active;
@@ -650,7 +651,7 @@ function bump(t,t0,d){const u=(t-t0)/d;return(u<0||u>1)?0:Math.sin(u*Math.PI)}
 const P0=T.kidB+3.2, CYC=9;
 function cyc(t){const c=t-P0;return c<0?-1:c%CYC}
 
-const crocIntro={x:W/2-CW*.4+10,y:250,s:.8};
+const crocIntro={x:182,y:264,s:.74};
 const crocHome={x:372,y:362,s:.6};
 
 function crocState(t){
@@ -821,7 +822,23 @@ function drawFx(g,t,cs){
     burst(g,crocPoint(cs,775,104)[0],crocPoint(cs,775,104)[1]-215,c-7.0,'heart',61,14,170);
   }
 }
+function drawLyrics(g,t){
+  if(t<T.go+.3)return;
+  const a=sstep((t-T.go-.3)/.8);
+  const beat=((t%LOOP_LEN)/BEAT);
+  let line=LYRIC_LINES[0];for(const L of LYRIC_LINES)if(beat>=L[0]*4)line=L;
+  const b0=line[0]*4,b1=b0+8;let sung=0;
+  MEL.forEach(([b,d,m,syl])=>{if(b>=b0&&b<b1&&b<=beat&&syl!=='~')sung+=syl.length});
+  const txt=line[1];g.save();g.globalAlpha=a;g.font=`700 54px ${FONT}`;g.textBaseline='middle';g.textAlign='left';g.lineJoin='round';
+  const total=g.measureText(txt).width;let x=W/2-total/2,cnt=0;
+  for(const ch of txt){const w=g.measureText(ch).width;
+    const on=ch!==' '&&cnt<sung;if(ch!==' ')cnt++;
+    g.lineWidth=11;g.strokeStyle='rgba(30,20,50,.9)';g.strokeText(ch,x,690);
+    g.fillStyle=on?'#ffd84a':'#fffdf4';g.fillText(ch,x,690+(on?-3:0));x+=w}
+  g.restore();
+}
 function drawCaptions(g,t){
+  drawLyrics(g,t);
   const cs=crocState(t),c=cyc(t);
   // wake bubble
   if(t>=T.wake+.1&&t<T.wake+1.7)bubble(g,'앙~!',cs.x+130,cs.y+10,44,(t-T.wake-.1)/1.6,[0,1]);
@@ -856,20 +873,23 @@ function drawCaptions(g,t){
 const BEAT=.5, LOOP_BEATS=64, LOOP_LEN=LOOP_BEATS*BEAT;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const NOTE={C:60,D:62,E:64,F:65,G:67};
-// [startBeat, durBeats, midi]  ("Jingle Bells" chorus, public domain)
+// "악어떼" 동요 느낌의 크리스마스 편곡 (원곡 음 대신 같은 분위기로 새로 만든 멜로디)
+// [startBeat, durBeats, midi, 가사]
 const MEL=(()=>{
-  const m=[],add=(b,d,n)=>m.push([b,d,NOTE[n]]);
-  const L1=o=>{add(o,1,'E');add(o+1,1,'E');add(o+2,2,'E');add(o+4,1,'E');add(o+5,1,'E');add(o+6,2,'E');
-    add(o+8,1,'E');add(o+9,1,'G');add(o+10,1.5,'C');add(o+11.5,.5,'D');add(o+12,4,'E')};
-  const L2=o=>{add(o,1,'F');add(o+1,1,'F');add(o+2,1.5,'F');add(o+3.5,.5,'F');
-    add(o+4,1,'F');add(o+5,1,'E');add(o+6,1,'E');add(o+7,.5,'E');add(o+7.5,.5,'E');
-    add(o+8,1,'E');add(o+9,1,'D');add(o+10,1,'D');add(o+11,1,'E');add(o+12,2,'D');add(o+14,2,'G')};
-  L1(0);L2(16);L1(32);
-  const o=48;add(o,1,'F');add(o+1,1,'F');add(o+2,1.5,'F');add(o+3.5,.5,'F');
-  add(o+4,1,'F');add(o+5,1,'E');add(o+6,1,'E');add(o+7,.5,'E');add(o+7.5,.5,'E');
-  add(o+8,1,'G');add(o+9,1,'G');add(o+10,1,'F');add(o+11,1,'D');add(o+12,4,'C');
+  const N={C4:60,D4:62,E4:64,F4:65,G4:67,A4:69,B4:71,C5:72,D5:74,E5:76};
+  const m=[];const add=(bar,beat,dur,n,syl)=>m.push([bar*4+beat,dur,N[n],syl]);
+  const q=(bar,notes,syls)=>notes.forEach((n,i)=>add(bar,i,1,n,syls[i]));
+  const A1=o=>{q(o,['G4','G4','G4','E4'],['악','어','떼','가']);add(o+1,0,1,'G4','나');add(o+1,1,1,'A4','온');add(o+1,2,2,'G4','다')};
+  const A2=(o,hi)=>{q(o,hi?['C5','C5','A4','G4']:['A4','A4','A4','G4'],['악','어','떼','악']);add(o+1,0,1,hi?'G4':'E4','어');add(o+1,1,1,hi?'E4':'G4','떼');add(o+1,2,2,hi?'C4':'E4','~')};
+  A1(0);A2(2,false);A1(4);A2(6,true);
+  const X=o=>{q(o,['E4','G4','C5','C5'],['메','리','크','리']);add(o+1,0,1,'B4','스');add(o+1,1,1,'A4','마');add(o+1,2,2,'G4','스')};
+  X(8);
+  q(10,['E4','G4','C5','C5'],['메','리','크','리']);add(11,0,1,'D5','스');add(11,1,1,'C5','마');add(11,2,2,'C5','스');
+  A1(12);
+  q(14,['E4','G4','C5','D5'],['메','리','메','리']);add(15,0,4,'C5','크리스마스');
   return m;})();
-const CHORDS=['C','C','C','C','F','F','C','G','C','C','C','C','F','F','G','C'];
+const CHORDS=['C','C','F','C','C','G','F','C','C','G','C','G','C','C','F','C'];
+const LYRIC_LINES=[[0,'악어떼가 나온다'],[2,'악어떼 악어떼'],[4,'악어떼가 나온다'],[6,'악어떼 악어떼'],[8,'메리 크리스마스'],[10,'메리 크리스마스'],[12,'악어떼가 나온다'],[14,'메리 메리 크리스마스']];
 const CHD={C:{root:48,fifth:55,tones:[60,64,67]},F:{root:41,fifth:48,tones:[60,65,69]},G:{root:43,fifth:50,tones:[59,62,67]}};
 const SR_NOISE=new WeakMap();
 function noiseBuf(A){let b=SR_NOISE.get(A);if(!b){const n=A.sampleRate*2;b=A.createBuffer(1,n,A.sampleRate);const d=b.getChannelData(0);let s=12345;for(let i=0;i<n;i++){s=(s*1664525+1013904223)>>>0;d[i]=(s/4294967296)*2-1}SR_NOISE.set(A,b)}return b}
@@ -891,6 +911,20 @@ function stab(A,o,t,tones,v){const lp=A.createBiquadFilter();lp.type='lowpass';l
 function shaker(A,o,t,v){noiseBurst(A,o,t,.05*v,.004,.05,'highpass',6500,.8)}
 function wood(A,o,t,v,f=900){tone(A,o,t,f,.12*v,.001,.05,'sine',f*.7);noiseBurst(A,o,t,.04*v,.001,.015,'bandpass',2500,2)}
 function sleigh(A,o,t,v){for(let i=0;i<4;i++)noiseBurst(A,o,t+i*.028,.06*v,.002,.09,'bandpass',6200+i*400,4)}
+function flute(A,o,t,m,v,dur){const f=mtof(m),os=A.createOscillator();os.type='triangle';os.frequency.value=f;
+  const lfo=A.createOscillator(),lg=A.createGain();lfo.frequency.value=5.2;lg.gain.value=f*.004;lfo.connect(lg);lg.connect(os.frequency);
+  const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
+  const g=A.createGain();const d=Math.max(.2,dur*.95);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.13*v,t+.035);g.gain.setValueAtTime(.1*v,t+d*.7);g.gain.linearRampToValueAtTime(.0001,t+d+.08);
+  os.connect(lp);lp.connect(g);g.connect(o);os.start(t);lfo.start(t);os.stop(t+d+.12);lfo.stop(t+d+.12)}
+function swish(A,o,t,d,dir,v){ // soft 슥~ crayon stroke
+  const s=A.createBufferSource();s.buffer=noiseBuf(A);s.loop=true;
+  const bp=A.createBiquadFilter();bp.type='bandpass';bp.Q.value=.7;bp.frequency.setValueAtTime(dir>0?1100:2100,t);bp.frequency.linearRampToValueAtTime(dir>0?2100:1100,t+d);
+  const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+  const g=A.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.075*v,t+d*.35);g.gain.linearRampToValueAtTime(.0001,t+d);
+  s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(o);s.start(t,(t*3.1)%1.5);s.stop(t+d+.05);
+  const s2=A.createBufferSource();s2.buffer=noiseBuf(A);s2.loop=true;const lp2=A.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=700;
+  const g2=A.createGain();g2.gain.setValueAtTime(.0001,t);g2.gain.linearRampToValueAtTime(.03*v,t+d*.4);g2.gain.linearRampToValueAtTime(.0001,t+d);
+  s2.connect(lp2);lp2.connect(g2);g2.connect(o);s2.start(t,(t*1.7)%1.5);s2.stop(t+d+.05)}
 function pop(A,o,t,v=1){tone(A,o,t,520,.16*v,.003,.07,'sine',1100)}
 function boing(A,o,t,v=1){const os=A.createOscillator();os.type='sine';const g=gainEnv(A,o,t,.22*v,.004,.34);
   const fs=[[0,170],[.05,430],[.11,240],[.17,380],[.24,220],[.33,300]];os.frequency.setValueAtTime(fs[0][1],t);fs.forEach(([dt,f])=>os.frequency.linearRampToValueAtTime(f,t+dt));
@@ -921,7 +955,7 @@ function buildEvents(maxT){
   for(let k=0;k*LOOP_LEN<maxT;k++){
     const base=k*LOOP_LEN;
     MEL.forEach(([b,d,m])=>{const t=base+b*BEAT;add(t,(A,o,w)=>{const bd=band(t);
-      musicbox(A,o,w,m,.55-.25*bd);if(bd>.02)bell(A,o,w,m+12,.8*bd,d*BEAT)})});
+      musicbox(A,o,w,m,.6-.3*bd);if(bd>.02){flute(A,o,w,m,.9*bd,d*BEAT);bell(A,o,w,m+12,.45*bd,d*BEAT)}})});
     for(let bar=0;bar<16;bar++){const ch=CHD[CHORDS[bar]];
       for(let q=0;q<4;q++){const t=base+(bar*4+q)*BEAT;
         add(t,(A,o,w)=>{const bd=band(t);if(bd<.02)return;
@@ -934,12 +968,14 @@ function buildEvents(maxT){
       }}
   }
   /* ----- intro sfx ----- */
-  for(let i=0;i<9;i++)add(T.ink0+i*.18,(A,o,w)=>scratch(A,o,w,.14,2200+(i%3)*500,.8));
+  for(let i=0;i<6;i++)add(T.ink0+i*.27,(A,o,w)=>swish(A,o,w,.26,i%2?1:-1,.6));
   GROUPS.forEach((G,gi)=>{
-    add(G.m0,(A,o,w)=>wood(A,o,w,.5,700+gi*60));
-    add(G.m0+GAP/2,(A,o,w)=>{wood(A,o,w,.7,520+gi*50);noiseBurst(A,o,w,.05,.003,.05,'bandpass',3000,2)});
-    const n=G.pts.length,ld=G.dur/n;
-    for(let i=0;i<n;i+=2)add(G.p0+i*ld,(A,o,w)=>scratch(A,o,w,Math.max(.03,ld*3.2),2400+(i%4)*450+gi*120,1));
+    add(G.m0,(A,o,w)=>wood(A,o,w,.4,700+gi*60));
+    add(G.m0+GAP/2,(A,o,w)=>wood(A,o,w,.55,520+gi*50));
+    for(let i=1;i<G.pts.length;i++){
+      const t=G.p0+(G.cum[i-1]/G.len)*G.dur,d=((G.cum[i]-G.cum[i-1])/G.len)*G.dur;
+      add(t,(A,o,w)=>swish(A,o,w,d*.95,i%2?1:-1,1));
+    }
   });
   /* ----- wake ----- */
   add(T.wake,(A,o,w)=>{boing(A,o,w,1);sparkle(A,o,w+.05,1,4)});
