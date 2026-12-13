@@ -873,24 +873,34 @@ function drawCaptions(g,t){
 const BEAT=.5, LOOP_BEATS=64, LOOP_LEN=LOOP_BEATS*BEAT;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const NOTE={C:60,D:62,E:64,F:65,G:67};
-// "악어떼" 동요 느낌의 크리스마스 편곡 (원곡 음 대신 같은 분위기로 새로 만든 멜로디)
+// "악어떼" (이요섭 작사·작곡) 원곡 악보(C#단조, 4/4, ♩=120)의 멜로디를 그대로 사용하고
+// 중간에 크리스마스 ("메리 크리스마스") 구절을 끼워 넣은 편곡.
 // [startBeat, durBeats, midi, 가사]
 const MEL=(()=>{
-  const N={C4:60,D4:62,E4:64,F4:65,G4:67,A4:69,B4:71,C5:72,D5:74,E5:76};
-  const m=[];const add=(bar,beat,dur,n,syl)=>m.push([bar*4+beat,dur,N[n],syl]);
-  const q=(bar,notes,syls)=>notes.forEach((n,i)=>add(bar,i,1,n,syls[i]));
-  const A1=o=>{q(o,['G4','G4','G4','E4'],['악','어','떼','가']);add(o+1,0,1,'G4','나');add(o+1,1,1,'A4','온');add(o+1,2,2,'G4','다')};
-  const A2=(o,hi)=>{q(o,hi?['C5','C5','A4','G4']:['A4','A4','A4','G4'],['악','어','떼','악']);add(o+1,0,1,hi?'G4':'E4','어');add(o+1,1,1,hi?'E4':'G4','떼');add(o+1,2,2,hi?'C4':'E4','~')};
-  A1(0);A2(2,false);A1(4);A2(6,true);
-  const X=o=>{q(o,['E4','G4','C5','C5'],['메','리','크','리']);add(o+1,0,1,'B4','스');add(o+1,1,1,'A4','마');add(o+1,2,2,'G4','스')};
-  X(8);
-  q(10,['E4','G4','C5','C5'],['메','리','크','리']);add(11,0,1,'D5','스');add(11,1,1,'C5','마');add(11,2,2,'C5','스');
-  A1(12);
-  q(14,['E4','G4','C5','D5'],['메','리','메','리']);add(15,0,4,'C5','크리스마스');
+  const N={B3:59,Cs4:61,Ds4:63,E4:64,Fs4:66,Gs4:68,A4:69,B4:71,Cs5:73,E5:76};
+  const m=[];const add=(bar,beat,dur,n,syl)=>m.push([bar*4+beat,dur,N[n],syl||'']);
+  // 도입 후크 (원곡 3~6마디)
+  const HOOK=o=>{
+    add(o,0,1,'Cs4');add(o,1,1,'Cs4');add(o,2,1,'Gs4');add(o,3,1,'Gs4');
+    add(o+1,0,.5,'Fs4');add(o+1,.5,.5,'Fs4');add(o+1,1,.5,'E4');add(o+1,1.5,.5,'Ds4');add(o+1,2,2,'Cs4');
+    [0,.5,1,1.5,2].forEach(b=>add(o+2,b,b===2?1:.5,'Ds4'));add(o+2,3,1,'B3');
+    add(o+3,0,2,'Cs4');};
+  // 노래 부분 (원곡 7~10마디)
+  const VERSE=o=>{
+    add(o,0,1,'Cs4','정');add(o,1,1,'Cs4','글');add(o,2,1,'Gs4','숲');add(o,3,1,'Gs4','을');
+    add(o+1,0,.5,'Fs4','지');add(o+1,.5,.5,'Fs4','나');add(o+1,1,.5,'E4','서');add(o+1,1.5,.5,'Ds4','가');add(o+1,2,2,'Cs4','자');
+    add(o+2,0,1,'Gs4','엉');add(o+2,1,1,'Gs4','금');add(o+2,2,1,'Cs5','엉');add(o+2,3,1,'Cs5','금');
+    add(o+3,0,.5,'B4','기');add(o+3,.5,.5,'Cs5','어');add(o+3,1,.5,'B4','서');add(o+3,1.5,.5,'A4','가');add(o+3,2,2,'Gs4','자');};
+  // 크리스마스 구절
+  const XM=(o,end)=>{
+    add(o,0,1,'E4','메');add(o,1,1,'Gs4','리');add(o,2,1,'B4','크');add(o,3,1,'B4','리');
+    if(end){add(o+1,0,1,'E5','스');add(o+1,1,1,'Cs5','마');add(o+1,2,2,'B4','스')}
+    else{add(o+1,0,1,'Cs5','스');add(o+1,1,1,'B4','마');add(o+1,2,2,'Gs4','스')}};
+  HOOK(0);VERSE(4);XM(8);XM(10,true);VERSE(12);
   return m;})();
-const CHORDS=['C','C','F','C','C','G','F','C','C','G','C','G','C','C','F','C'];
-const LYRIC_LINES=[[0,'악어떼가 나온다'],[2,'악어떼 악어떼'],[4,'악어떼가 나온다'],[6,'악어떼 악어떼'],[8,'메리 크리스마스'],[10,'메리 크리스마스'],[12,'악어떼가 나온다'],[14,'메리 메리 크리스마스']];
-const CHD={C:{root:48,fifth:55,tones:[60,64,67]},F:{root:41,fifth:48,tones:[60,65,69]},G:{root:43,fifth:50,tones:[59,62,67]}};
+const CHORDS=['Cm','Gm','B','Cm','Cm','G7','Cm','B','E','B','E','B7','Cm','G7','Cm','B'];
+const LYRIC_LINES=[[0,''],[2,''],[4,'정글 숲을 지나서 가자'],[6,'엉금엉금 기어서 가자'],[8,'메리 크리스마스'],[10,'메리 크리스마스'],[12,'정글 숲을 지나서 가자'],[14,'엉금엉금 기어서 가자']];
+const CHD={Cm:{root:49,fifth:56,tones:[61,64,68]},Gm:{root:44,fifth:51,tones:[59,63,68]},G7:{root:44,fifth:51,tones:[59,63,66]},B:{root:47,fifth:54,tones:[59,63,66]},B7:{root:47,fifth:54,tones:[59,63,69]},E:{root:52,fifth:47,tones:[59,64,68]}};
 const SR_NOISE=new WeakMap();
 function noiseBuf(A){let b=SR_NOISE.get(A);if(!b){const n=A.sampleRate*2;b=A.createBuffer(1,n,A.sampleRate);const d=b.getChannelData(0);let s=12345;for(let i=0;i<n;i++){s=(s*1664525+1013904223)>>>0;d[i]=(s/4294967296)*2-1}SR_NOISE.set(A,b)}return b}
 function gainEnv(A,out,t,peak,a,d){const g=A.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);g.connect(out);return g}
