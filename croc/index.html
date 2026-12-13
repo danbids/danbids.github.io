@@ -33,8 +33,11 @@ button:active{transform:scale(.96)}
 (()=>{
 'use strict';
 const W=1280,H=720;const VERT=new URLSearchParams(location.search).has('v');
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-cv.width=W;cv.height=H;
+const cv=document.getElementById('c');
+const sceneCv=VERT?document.createElement('canvas'):cv;
+cv.width=VERT?1080:W;cv.height=VERT?1920:H;
+if(VERT){sceneCv.width=W;sceneCv.height=H}
+const ctx=sceneCv.getContext('2d'),octx=cv.getContext('2d');
 const FONT="'Gaegu','Jua','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
 
 /* ---------- utils ---------- */
@@ -688,7 +691,7 @@ function crocState(t){
 }
 
 /* ---------- main render ---------- */
-function render(t){
+function renderScene(t){
   const g=ctx;
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';
   g.clearRect(0,0,W,H);
@@ -747,6 +750,82 @@ function render(t){
   // sparkles at wake
   burst(g,cs.x+380*cs.s,cs.y+120*cs.s,t-T.wake-.15,'star',3,14,200);
 }
+
+
+/* ---------- vertical (9:16) composition ---------- */
+const VX0=150,VW=950,VK=1080/VW,VBH=Math.round(H*VK),VY0=500;
+let VPANEL=null;
+function vSky(g,t){ // extended crayon sky above the scene band
+  const h=VY0;
+  g.save();g.beginPath();g.rect(0,0,1080,h);g.clip();
+  const th=100*VK; // mirror-tile the moon-free top 100 rows of the sky
+  for(let i=0,y=h;y>-th;i++,y-=th){g.save();if(i%2===0){g.translate(0,y);g.scale(1,-1)}else g.translate(0,y-th);g.drawImage(STR.wall,VX0,0,VW,100,0,0,1080,th);g.restore()}
+  g.restore();
+  // extra stars + falling snow
+  g.save();g.beginPath();g.rect(0,0,1080,h);g.clip();
+  const r=mulberry(77);
+  for(let i=0;i<22;i++){const x=r()*1080,y=30+r()*(h-90),sz=8+r()*12,tw=.75+.25*Math.sin(t*2+i*1.7);
+    g.save();g.translate(x,y);g.scale(tw,tw);g.rotate(Math.sin(t+i)*.2);g.fillStyle='#ffe27a';g.strokeStyle='#3a2c5a';g.lineWidth=3;g.beginPath();star(g,0,0,sz,sz*.45);g.fill();g.stroke();g.restore()}
+  g.restore();
+}
+function vSnow(g,t,y0,h){
+  g.save();g.beginPath();g.rect(0,y0,1080,h);g.clip();
+  for(let i=0;i<36;i++){const r=mulberry(i*29+5);const x0=r()*1080,sp=30+r()*60,sz=3+r()*5,sw=r()*TAU;
+    const x=((x0+Math.sin(t*.8+sw)*25+t*8)%1080+1080)%1080,y=y0+(((r()*h)+t*sp)%(h+20))-10;
+    g.globalAlpha=.9;g.fillStyle='#fffdf6';g.strokeStyle='rgba(60,70,110,.5)';g.lineWidth=1.4;g.beginPath();g.arc(x,y,sz*.7,0,TAU);g.fill();g.stroke()}
+  g.restore();
+}
+function vPanel(){
+  const p=mk(1080,1920-VY0-VBH+40),pg=p.getContext('2d');
+  const stops=[[0,[30,92,112]],[.35,[22,66,98]],[1,[20,34,78]]];
+  pg.fillStyle='#173a58';pg.fillRect(0,0,p.width,p.height);
+  scribble(pg,0,0,1080,p.height,(u,r)=>lerpColor(stops,u,r),{seed:51,lw:26,density:140,len:220,alpha:.9,ang:-.15});
+  scribble(pg,0,0,1080,p.height,(u,r)=>lerpColor(stops,u,r),{seed:52,lw:14,density:380,len:120,alpha:.5,ang:.2});
+  waxSpeckle(pg,0,0,1080,p.height,5000,8,.35);
+  return p;
+}
+function vTex(g,y0,h){
+  g.save();g.beginPath();g.rect(0,y0,1080,h);g.clip();
+  for(let y=y0-(y0%720);y<y0+h;y+=720){
+    g.globalCompositeOperation='multiply';g.globalAlpha=.85;g.drawImage(STR.tooth,0,y);
+    g.globalCompositeOperation='source-over';g.globalAlpha=.55;g.drawImage(STR.wax,0,y)}
+  g.restore();
+}
+function compose(t){
+  const g=octx;if(!VPANEL)VPANEL=vPanel();
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  const irisP=easeInOut((t-T.iris0)/(T.iris1-T.iris0));
+  const by=VY0+VBH;
+  g.fillStyle='#1b1630';g.fillRect(0,0,1080,1920);
+  vSky(g,t);
+  g.drawImage(VPANEL,0,by-40);
+  // soft ground edge
+  const gr=g.createLinearGradient(0,by-40,0,by+30);gr.addColorStop(0,'rgba(23,58,88,0)');gr.addColorStop(1,'rgba(23,58,88,.9)');
+  // paper tint outside the band while drawing
+  if(t<T.iris1){
+    const pa=1-irisP;g.save();g.globalAlpha=pa;
+    g.save();g.translate(0,VY0);g.scale(1,-1);g.drawImage(STR.paper,VX0,0,VW,VY0/VK,0,0,1080,VY0);g.restore();
+    g.save();g.translate(0,1920);g.scale(1,-1);g.drawImage(STR.paper,VX0,H-(1920-by)/VK,VW,(1920-by)/VK,0,0,1080,1920-by);g.restore();
+    g.restore();
+  }
+  vTex(g,0,VY0);vTex(g,by,1920-by);
+  vSnow(g,t,0,VY0);
+  // scene band
+  g.drawImage(sceneCv,VX0,0,VW,H,0,VY0,1080,VBH);
+  vSnow(g,t+3,by,1920-by);
+  // wobbly ground line under the band
+  g.save();g.strokeStyle='#f6ead0';g.globalAlpha=.8;g.lineWidth=7;g.lineCap='round';g.beginPath();
+  for(let x=0;x<=1080;x+=30){const y=by+2+Math.sin(x*.02+1)*3;if(x===0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();g.restore();
+  // karaoke lyrics in the lower panel
+  drawLyrics(g,t,540,by+250,92);
+  // ending: Merry Christmas only
+  if(t>=T.end){
+    const a=sstep((t-T.end)/1.0),bob=Math.sin(t*3)*5;
+    crayonText(g,'메리 크리스마스',540,250+bob,132,'#ffd84a',{alpha:a,outline:'#3a1d4a',rot:-.01});
+    g.save();g.globalAlpha=a;[[130,420],[950,420]].forEach(([x,y],i)=>{g.fillStyle='#ff5c7c';g.strokeStyle='#2a2230';g.lineWidth=4;g.beginPath();heart(g,x,y+Math.sin(t*4+i)*5,64);g.fill();g.stroke()});g.restore();
+  }
+}
+function render(t){renderScene(t);if(VERT)compose(t)}
 
 /* kids layout & motion */
 function drawKids(g,t,cs,sc){
@@ -822,23 +901,23 @@ function drawFx(g,t,cs){
     burst(g,crocPoint(cs,775,104)[0],crocPoint(cs,775,104)[1]-215,c-7.0,'heart',61,14,170);
   }
 }
-function drawLyrics(g,t){
+function drawLyrics(g,t,cx=W/2,ly=690,fs=54){
   if(t<T.go+.3)return;
   const a=sstep((t-T.go-.3)/.8);
   const beat=((t%LOOP_LEN)/BEAT);
   let line=LYRIC_LINES[0];for(const L of LYRIC_LINES)if(beat>=L[0]*4)line=L;
   const b0=line[0]*4,b1=b0+8;let sung=0;
   MEL.forEach(([b,d,m,syl])=>{if(b>=b0&&b<b1&&b<=beat&&syl!=='~')sung+=syl.length});
-  const txt=line[1];g.save();g.globalAlpha=a;g.font=`700 54px ${FONT}`;g.textBaseline='middle';g.textAlign='left';g.lineJoin='round';
-  const total=g.measureText(txt).width;let x=W/2-total/2,cnt=0;
+  const txt=line[1];g.save();g.globalAlpha=a;g.font=`700 ${fs}px ${FONT}`;g.textBaseline='middle';g.textAlign='left';g.lineJoin='round';
+  const total=g.measureText(txt).width;let x=cx-total/2,cnt=0;
   for(const ch of txt){const w=g.measureText(ch).width;
     const on=ch!==' '&&cnt<sung;if(ch!==' ')cnt++;
-    g.lineWidth=11;g.strokeStyle='rgba(30,20,50,.9)';g.strokeText(ch,x,690);
-    g.fillStyle=on?'#ffd84a':'#fffdf4';g.fillText(ch,x,690+(on?-3:0));x+=w}
+    g.lineWidth=fs*.2;g.strokeStyle='rgba(30,20,50,.9)';g.strokeText(ch,x,ly);
+    g.fillStyle=on?'#ffd84a':'#fffdf4';g.fillText(ch,x,ly+(on?-3:0));x+=w}
   g.restore();
 }
 function drawCaptions(g,t){
-  drawLyrics(g,t);
+  if(!VERT)drawLyrics(g,t);
   const cs=crocState(t),c=cyc(t);
   // wake bubble
   if(t>=T.wake+.1&&t<T.wake+1.7)bubble(g,'앙~!',cs.x+130,cs.y+10,44,(t-T.wake-.1)/1.6,[0,1]);
@@ -856,7 +935,7 @@ function drawCaptions(g,t){
     if(c>7.0&&c<8.6)bubble(g,'사랑해!',p[0]-20,p[1]-290,38,(c-7)/1.6,[0,1]);
   }
   // end banner
-  if(t>=T.end){
+  if(t>=T.end&&!VERT){
     const a=sstep((t-T.end)/1.0);
     g.save();
     const gr=g.createLinearGradient(0,0,0,230);gr.addColorStop(0,`rgba(20,14,40,${.55*a})`);gr.addColorStop(1,'rgba(20,14,40,0)');
