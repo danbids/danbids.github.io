@@ -873,34 +873,32 @@ function drawCaptions(g,t){
 const BEAT=.5, LOOP_BEATS=64, LOOP_LEN=LOOP_BEATS*BEAT;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const NOTE={C:60,D:62,E:64,F:65,G:67};
-// "악어떼" (이요섭 작사·작곡) 원곡 악보(C#단조, 4/4, ♩=120)의 멜로디를 그대로 사용하고
-// 중간에 크리스마스 ("메리 크리스마스") 구절을 끼워 넣은 편곡.
+// "악어떼" 동요 악보(다단조 Cm, 4/4)의 멜로디 + 크리스마스 구절 편곡
 // [startBeat, durBeats, midi, 가사]
 const MEL=(()=>{
-  const N={B3:59,Cs4:61,Ds4:63,E4:64,Fs4:66,Gs4:68,A4:69,B4:71,Cs5:73,E5:76};
+  const N={B3:59,C4:60,D4:62,Eb4:63,F4:65,G4:67,Ab4:68,Bb4:70,C5:72,Eb5:75};
   const m=[];const add=(bar,beat,dur,n,syl)=>m.push([bar*4+beat,dur,N[n],syl||'']);
-  // 도입 후크 (원곡 3~6마디)
-  const HOOK=o=>{
-    add(o,0,1,'Cs4');add(o,1,1,'Cs4');add(o,2,1,'Gs4');add(o,3,1,'Gs4');
-    add(o+1,0,.5,'Fs4');add(o+1,.5,.5,'Fs4');add(o+1,1,.5,'E4');add(o+1,1.5,.5,'Ds4');add(o+1,2,2,'Cs4');
-    [0,.5,1,1.5,2].forEach(b=>add(o+2,b,b===2?1:.5,'Ds4'));add(o+2,3,1,'B3');
-    add(o+3,0,2,'Cs4');};
-  // 노래 부분 (원곡 7~10마디)
-  const VERSE=o=>{
-    add(o,0,1,'Cs4','정');add(o,1,1,'Cs4','글');add(o,2,1,'Gs4','숲');add(o,3,1,'Gs4','을');
-    add(o+1,0,.5,'Fs4','지');add(o+1,.5,.5,'Fs4','나');add(o+1,1,.5,'E4','서');add(o+1,1.5,.5,'Ds4','가');add(o+1,2,2,'Cs4','자');
-    add(o+2,0,1,'Gs4','엉');add(o+2,1,1,'Gs4','금');add(o+2,2,1,'Cs5','엉');add(o+2,3,1,'Cs5','금');
-    add(o+3,0,.5,'B4','기');add(o+3,.5,.5,'Cs5','어');add(o+3,1,.5,'B4','서');add(o+3,1.5,.5,'A4','가');add(o+3,2,2,'Gs4','자');};
-  // 크리스마스 구절
-  const XM=(o,end)=>{
-    add(o,0,1,'E4','메');add(o,1,1,'Gs4','리');add(o,2,1,'B4','크');add(o,3,1,'B4','리');
-    if(end){add(o+1,0,1,'E5','스');add(o+1,1,1,'Cs5','마');add(o+1,2,2,'B4','스')}
-    else{add(o+1,0,1,'Cs5','스');add(o+1,1,1,'B4','마');add(o+1,2,2,'Gs4','스')}};
-  HOOK(0);VERSE(4);XM(8);XM(10,true);VERSE(12);
+  const L1=o=>{ // 정글 숲을 / 지나서 가자
+    [['C4','정'],['C4','글'],['G4','숲'],['G4','을']].forEach(([n,y],i)=>add(o,i,1,n,y));
+    add(o+1,0,.5,'F4','지');add(o+1,.5,.5,'F4','나');add(o+1,1,.5,'Eb4','서');add(o+1,1.5,.5,'D4','가');add(o+1,2,2,'C4','자')};
+  const L2=o=>{ // 엉금엉금 / 기어서 가자
+    [['G4','엉'],['G4','금'],['C5','엉'],['C5','금']].forEach(([n,y],i)=>add(o,i,1,n,y));
+    add(o+1,0,.5,'Bb4','기');add(o+1,.5,.5,'C5','어');add(o+1,1,.5,'Bb4','서');add(o+1,1.5,.5,'Ab4','가');add(o+1,2,2,'G4','자')};
+  const L3=o=>{ // 늪지대가 / 나타나면은
+    [['C4','늪'],['C4','지'],['G4','대'],['G4','가']].forEach(([n,y],i)=>add(o,i,1,n,y));
+    add(o+1,0,.5,'F4','나');add(o+1,.5,.5,'F4','타');add(o+1,1,.5,'Eb4','나');add(o+1,1.5,.5,'D4','면');add(o+1,2,2,'C4','은')};
+  const L4=o=>{ // 악어떼가 나올 / 라 악어떼
+    add(o,0,.5,'D4','악');add(o,.5,.5,'D4','어');add(o,1,.5,'D4','떼');add(o,1.5,.5,'Eb4','가');add(o,2,1,'D4','나');add(o,3,1,'B3','올');
+    add(o+1,0,1,'C4','라');add(o+1,1,.5,'C5','악');add(o+1,1.5,.5,'Bb4','어');add(o+1,2,1,'C5','떼')};
+  const XM=(o,end)=>{ // 메리 크리스마스
+    add(o,0,1,'Eb4','메');add(o,1,1,'G4','리');add(o,2,1,'Bb4','크');add(o,3,1,'Bb4','리');
+    if(end){add(o+1,0,1,'Eb5','스');add(o+1,1,1,'C5','마');add(o+1,2,2,'Bb4','스')}
+    else{add(o+1,0,1,'C5','스');add(o+1,1,1,'Bb4','마');add(o+1,2,2,'G4','스')}};
+  L1(0);L2(2);L3(4);L4(6);XM(8);XM(10,true);L3(12);L4(14);
   return m;})();
-const CHORDS=['Cm','Gm','B','Cm','Cm','G7','Cm','B','E','B','E','B7','Cm','G7','Cm','B'];
-const LYRIC_LINES=[[0,''],[2,''],[4,'정글 숲을 지나서 가자'],[6,'엉금엉금 기어서 가자'],[8,'메리 크리스마스'],[10,'메리 크리스마스'],[12,'정글 숲을 지나서 가자'],[14,'엉금엉금 기어서 가자']];
-const CHD={Cm:{root:49,fifth:56,tones:[61,64,68]},Gm:{root:44,fifth:51,tones:[59,63,68]},G7:{root:44,fifth:51,tones:[59,63,66]},B:{root:47,fifth:54,tones:[59,63,66]},B7:{root:47,fifth:54,tones:[59,63,69]},E:{root:52,fifth:47,tones:[59,64,68]}};
+const CHORDS=['Cm','Fm','Cm','Bb','Cm','Fm','Bb','Cm','Eb','Bb','Eb','G7','Cm','Fm','Bb','Cm'];
+const LYRIC_LINES=[[0,'정글 숲을 지나서 가자'],[2,'엉금엉금 기어서 가자'],[4,'늪지대가 나타나면은'],[6,'악어떼가 나올라 악어떼'],[8,'메리 크리스마스'],[10,'메리 크리스마스'],[12,'늪지대가 나타나면은'],[14,'악어떼가 나올라 악어떼']];
+const CHD={Cm:{root:48,fifth:55,tones:[60,63,67]},Fm:{root:41,fifth:48,tones:[60,65,68]},Bb:{root:46,fifth:53,tones:[58,62,65]},G7:{root:43,fifth:50,tones:[59,62,67]},Eb:{root:51,fifth:46,tones:[58,63,67]}};
 const SR_NOISE=new WeakMap();
 function noiseBuf(A){let b=SR_NOISE.get(A);if(!b){const n=A.sampleRate*2;b=A.createBuffer(1,n,A.sampleRate);const d=b.getChannelData(0);let s=12345;for(let i=0;i<n;i++){s=(s*1664525+1013904223)>>>0;d[i]=(s/4294967296)*2-1}SR_NOISE.set(A,b)}return b}
 function gainEnv(A,out,t,peak,a,d){const g=A.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);g.connect(out);return g}
@@ -926,15 +924,12 @@ function flute(A,o,t,m,v,dur){const f=mtof(m),os=A.createOscillator();os.type='t
   const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
   const g=A.createGain();const d=Math.max(.2,dur*.95);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.13*v,t+.035);g.gain.setValueAtTime(.1*v,t+d*.7);g.gain.linearRampToValueAtTime(.0001,t+d+.08);
   os.connect(lp);lp.connect(g);g.connect(o);os.start(t);lfo.start(t);os.stop(t+d+.12);lfo.stop(t+d+.12)}
-function swish(A,o,t,d,dir,v){ // soft 슥~ crayon stroke
+function swish(A,o,t,d,dir,v){ // very soft, low 슥~ crayon-on-paper stroke
   const s=A.createBufferSource();s.buffer=noiseBuf(A);s.loop=true;
-  const bp=A.createBiquadFilter();bp.type='bandpass';bp.Q.value=.7;bp.frequency.setValueAtTime(dir>0?1100:2100,t);bp.frequency.linearRampToValueAtTime(dir>0?2100:1100,t+d);
-  const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
-  const g=A.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.075*v,t+d*.35);g.gain.linearRampToValueAtTime(.0001,t+d);
-  s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(o);s.start(t,(t*3.1)%1.5);s.stop(t+d+.05);
-  const s2=A.createBufferSource();s2.buffer=noiseBuf(A);s2.loop=true;const lp2=A.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=700;
-  const g2=A.createGain();g2.gain.setValueAtTime(.0001,t);g2.gain.linearRampToValueAtTime(.03*v,t+d*.4);g2.gain.linearRampToValueAtTime(.0001,t+d);
-  s2.connect(lp2);lp2.connect(g2);g2.connect(o);s2.start(t,(t*1.7)%1.5);s2.stop(t+d+.05)}
+  const bp=A.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.4;bp.frequency.setValueAtTime(dir>0?520:900,t);bp.frequency.linearRampToValueAtTime(dir>0?900:520,t+d);
+  const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1300;
+  const g=A.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.017*v,t+d*.3);g.gain.linearRampToValueAtTime(.0001,t+d);
+  s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(o);s.start(t,(t*3.1)%1.5);s.stop(t+d+.05)}
 function pop(A,o,t,v=1){tone(A,o,t,520,.16*v,.003,.07,'sine',1100)}
 function boing(A,o,t,v=1){const os=A.createOscillator();os.type='sine';const g=gainEnv(A,o,t,.22*v,.004,.34);
   const fs=[[0,170],[.05,430],[.11,240],[.17,380],[.24,220],[.33,300]];os.frequency.setValueAtTime(fs[0][1],t);fs.forEach(([dt,f])=>os.frequency.linearRampToValueAtTime(f,t+dt));
