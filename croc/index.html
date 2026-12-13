@@ -721,7 +721,6 @@ function render(t){
     crayonText(g,'크레파스로 색칠해 볼까요?',W/2,150,40,'#e0663a',{alpha:ta*sstep((t-T.col0+.4)/.6)*(1-sstep((t-T.col1)/.5)),rot:.008});
     g.restore();
   }
-  if(t<T.wake&&t>T.col0-.2)crayonCursor(g,t);
   /* ===== croc shadow ===== */
   const alive=t>=T.wake;
   const walkBlend=easeInOut((t-T.wake)/1.6);
@@ -736,6 +735,7 @@ function render(t){
     crocDraw(g,cs);
   }
 
+  if(t<T.wake&&t>T.col0-.2)crayonCursor(g,t);
   /* ===== kids ===== */
   if(alive)drawKids(g,t,cs,sc);
 
